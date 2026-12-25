@@ -52,7 +52,8 @@
 ### 2. Клонування та запуск
 
 ```bash
-git clone https://github.com
+git clone https://https://github.comMAXI-TV-Player.git
+
 cd MAXI-TV-Player
 chmod +x install.sh && ./install.sh
 ```
@@ -69,3 +70,10 @@ chmod +x install.sh && ./install.sh
 📧 **Зворотний зв'язок:** `bastionsecc@proton.me`
 
 </div>
+
+---
+
+## 🖤 Екосистема програм від Black Troll AI
+
+* ⚡ **[MAXI Player](https://https://github.comMAXI-Player)** — нативний аудіоплеєр із 10-смуговим еквалайзером, режимом «БАХ-БАХ», 40+ скінами та інтернет-радіо.
+* 🛡️ **[Bastion Security Center](https://https://github.comBastion-Security-Center)** — графічний центр кібербезпеки, аудиту ядра та аналізу логів локальним ШІ Ollama.
