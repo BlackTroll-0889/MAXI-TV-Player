@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Fedora/RedHat deps
         run: |
-          dnf install -y --nogpgcheck "https://rpmfusion.org(rpm -E %fedora).noarch.rpm" "https://rpmfusion.org(rpm -E %fedora).noarch.rpm"
+          dnf install -y "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-41.noarch.rpm" "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-41.noarch.rpm"
           dnf install -y python3 python3-pip python3-pyqt6 mpv-libs ffmpeg rpm-build tar findutils
       - name: Build binary & .rpm
         run: |
