@@ -10,7 +10,6 @@ finish-args:
   - --socket=wayland
   - --socket=pulseaudio
   - --device=dri
-  - --filesystem=xdg-music
   - --filesystem=xdg-videos
 modules:
   - name: python3-deps
