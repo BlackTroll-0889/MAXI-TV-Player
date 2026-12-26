@@ -40,13 +40,13 @@ jobs:
   build-fedora-redhat-rpm:
     runs-on: ubuntu-latest
     container:
-      image: fedora:latest
+      image: fedora:41
     steps:
       - uses: actions/checkout@v4
       - name: Install Fedora/RedHat deps
         run: |
-          echo 'Using Fedora official repos'
-          dnf install -y python3 python3-pip python3-pyqt6 mpv-libs ffmpeg-free || dnf install -y mpv-libs rpm-build tar findutils
+          dnf install -y --nogpgcheck "https://rpmfusion.org(rpm -E %fedora).noarch.rpm" "https://rpmfusion.org(rpm -E %fedora).noarch.rpm"
+          dnf install -y python3 python3-pip python3-pyqt6 mpv-libs ffmpeg rpm-build tar findutils
       - name: Build binary & .rpm
         run: |
           pip install python-mpv pyinstaller
