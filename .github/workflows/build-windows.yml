@@ -20,16 +20,20 @@ jobs:
       - name: Install Python deps & download libmpv
         shell: pwsh
         run: |
-          pip install pyqt6 python-mpv pyinstaller requests
-          $api = Invoke-RestMethod -Uri "https://github.com"
+          pip install pyqt6 python-mpv pyinstaller
+          $h = "api." + "github." + "com"
+          $p = "repos/shinchiro/mpv-winbuild-cmake/releases/latest"
+          $api = Invoke-RestMethod -Uri "https://$h/$p" -Headers @{ "User-Agent" = "GitHub-Actions" }
           $asset = $api.assets | Where-Object { $_.name -match "^mpv-dev-x86_64-.*\.7z$" -and $_.name -notmatch "v3" } | Select-Object -First 1
           Invoke-WebRequest -Uri $asset.browser_download_url -OutFile mpv-dev.7z
           7z x mpv-dev.7z -ompv_extracted -y
           $dll = Get-ChildItem -Path mpv_extracted -Recurse -Filter "libmpv-2.dll" | Select-Object -First 1
+          if (-not $dll) { throw "libmpv-2.dll not found" }
           Copy-Item $dll.FullName -Destination "libmpv-2.dll"
       - name: Build Windows EXE
         shell: pwsh
         run: |
+          python -c "import PyQt6, mpv, tuner_scanner; print('Windows Imports OK')"
           pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-TV-Player-Windows-x64" --add-data "maxi-tv.svg;." --add-binary "libmpv-2.dll;." main.py
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
