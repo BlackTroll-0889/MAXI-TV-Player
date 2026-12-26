@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.BlackTroll_0889.MAXITVPlayer</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>MAXI-TV Player</name>
+  <summary>MAXI-TV Player — Lightweight IPTV Player for Linux</summary>
+  <description>
+    <p>MAXI-TV Player — Lightweight IPTV Player for Linux — Black Troll AI Edition.</p>
+  </description>
+  <launchable type="desktop-id">io.github.BlackTroll_0889.MAXITVPlayer.desktop</launchable>
+  <releases>
+    <release version="1.0.2" date="2026-12-26"/>
+  </releases>
+</component>
