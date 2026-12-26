@@ -1,0 +1,42 @@
+# Maintainer: Black Troll AI <bastionsecc@proton.me>
+pkgname=maxi-tv-player
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Lightweight native IPTV & DVB-T2 player for Linux (Black Troll AI Edition)"
+arch=('any')
+url="https://github.com/BlackTroll-0889/MAXI-TV-Player"
+license=('GPL-3.0-or-later')
+depends=('python' 'python-pyqt6' 'python-mpv' 'mpv' 'yt-dlp')
+optdepends=('vlc: alternative playback backend')
+makedepends=('git')
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('be614811691a1ec1f957d1b779692e68ab40aacd884970fd10022d10faaeab70')
+
+package() {
+    cd "${srcdir}/MAXI-TV-Player-${pkgver}"
+
+    install -dm755 "${pkgdir}/usr/share/${pkgname}"
+    install -dm755 "${pkgdir}/usr/bin"
+    install -dm755 "${pkgdir}/usr/share/applications"
+    install -dm755 "${pkgdir}/usr/share/icons/hicolor/scalable/apps"
+
+    cp -r main.py tuner_scanner.py *.m3u* themes ui core "${pkgdir}/usr/share/${pkgname}/" 2>/dev/null || true
+    install -Dm644 maxi-tv.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/${pkgname}.svg"
+
+    cat << 'LAUNCHER' > "${pkgdir}/usr/bin/${pkgname}"
+#!/bin/sh
+exec python3 /usr/share/maxi-tv-player/main.py "$@"
+LAUNCHER
+    chmod 755 "${pkgdir}/usr/bin/${pkgname}"
+
+    cat << 'DESKTOP' > "${pkgdir}/usr/share/applications/${pkgname}.desktop"
+[Desktop Entry]
+Type=Application
+Name=MAXI-TV Player
+Comment=Lightweight native IPTV & DVB-T2 player for Linux
+Exec=/usr/bin/maxi-tv-player
+Icon=maxi-tv-player
+Terminal=false
+Categories=AudioVideo;Video;TV;Player;
+DESKTOP
+}

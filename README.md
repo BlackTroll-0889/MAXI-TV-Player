@@ -77,3 +77,10 @@ chmod +x install.sh && ./install.sh
 
 * ⚡ **[MAXI Player](https://github.com/BlackTroll-0889/MAXI-Player)** — нативний аудіоплеєр із 10-смуговим еквалайзером, режимом «БАХ-БАХ», 40+ скінами та інтернет-радіо.
 * 🛡️ **[Bastion Security Center](https://github.com/BlackTroll-0889/Bastion-Security-Center)** — графічний центр кібербезпеки, аудиту ядра та аналізу логів локальним ШІ Ollama.
+
+## 📦 Готові пакунки (Releases)
+
+Завантажте готовий інсталятор для вашої системи зі сторінки **Releases**:
+- **Ubuntu / Debian:** `sudo apt install ./maxi-tv-player_1.0.0_amd64.deb`
+- **Fedora / RedHat:** `sudo dnf install ./maxi-tv-player-1.0.0-1.*.x86_64.rpm`
+- **Arch Linux / Manjaro:** `sudo pacman -U ./maxi-tv-player-1.0.0-1-any.pkg.tar.zst`

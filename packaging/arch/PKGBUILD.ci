@@ -1,0 +1,16 @@
+pkgname=maxi-tv-player
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Lightweight native IPTV player for Linux"
+arch=('any')
+license=('GPL-3.0-or-later')
+depends=('python' 'python-pyqt6' 'python-mpv' 'mpv' 'yt-dlp')
+package() {
+    cd "${startdir}/../.."
+    install -dm755 "${pkgdir}/usr/share/maxi-tv-player" "${pkgdir}/usr/bin" "${pkgdir}/usr/share/applications" "${pkgdir}/usr/share/icons/hicolor/scalable/apps"
+    cp -r main.py tuner_scanner.py *.m3u* themes ui core "${pkgdir}/usr/share/maxi-tv-player/" 2>/dev/null || true
+    install -Dm644 maxi-tv.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/maxi-tv-player.svg"
+    printf '#!/bin/sh\nexec python3 /usr/share/maxi-tv-player/main.py "$@"\n' > "${pkgdir}/usr/bin/maxi-tv-player"
+    chmod 755 "${pkgdir}/usr/bin/maxi-tv-player"
+    printf '[Desktop Entry]\nType=Application\nName=MAXI-TV Player\nExec=/usr/bin/maxi-tv-player\nIcon=maxi-tv-player\nTerminal=false\nCategories=AudioVideo;Video;TV;Player;\n' > "${pkgdir}/usr/share/applications/maxi-tv-player.desktop"
+}
