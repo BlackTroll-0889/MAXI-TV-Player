@@ -130,3 +130,40 @@ jobs:
           name: MAXI-TV Player Linux ${{ github.ref_name }} (DEB, RPM, Arch, Portable)
           generate_release_notes: true
           files: all_releases/*
+
+  publish-aur:
+    needs: [publish-github-release]
+    if: startsWith(github.ref, 'refs/tags/v') && env.HAS_AUR_KEY == 'true'
+    env:
+      HAS_AUR_KEY: ${{ secrets.AUR_SSH_KEY != '' }}
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish updated PKGBUILD to AUR
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+        run: |
+          pacman -Syu --noconfirm base-devel git openssh pacman-contrib
+          useradd -m builder
+          mkdir -p /home/builder/.ssh
+          echo "$AUR_SSH_KEY" > /home/builder/.ssh/id_ed25519
+          chmod 700 /home/builder/.ssh && chmod 600 /home/builder/.ssh/id_ed25519
+          ssh-keyscan -H aur.archlinux.org >> /home/builder/.ssh/known_hosts 2>/dev/null
+          chown -R builder:builder /home/builder/.ssh .
+          VER="${{ github.ref_name#v }}"
+          su builder -c "
+            git config --global user.name 'Black Troll AI'
+            git config --global user.email 'bastionsecc@proton.me'
+            git clone ssh://aur@aur.archlinux.org/maxi-tv-player.git /tmp/aur_repo
+            cp packaging/arch/PKGBUILD /tmp/aur_repo/PKGBUILD
+            cd /tmp/aur_repo
+            sed -i \"s/^pkgver=.*/pkgver=$VER/\" PKGBUILD
+            sed -i 's/^pkgrel=.*/pkgrel=1/' PKGBUILD
+            updpkgsums
+            makepkg --printsrcinfo > .SRCINFO
+            git add PKGBUILD .SRCINFO
+            git commit -m 'Update maxi-tv-player to v$VER' || exit 0
+            git push
+          "
