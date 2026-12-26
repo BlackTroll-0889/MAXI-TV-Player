@@ -1,0 +1,24 @@
+id: io.github.maxitvplayer.MaxiTvPlayer
+runtime: org.gnome.Platform
+runtime-version: '47'
+sdk: org.gnome.Sdk
+command: maxi-tv-player
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+  - --filesystem=home
+modules:
+  - name: maxi-tv-player
+    buildsystem: simple
+    build-commands:
+      - install -dm755 /app/share/maxi-tv-player /app/bin
+      - cp -r . /app/share/maxi-tv-player/
+      - printf '#!/bin/sh\nexec python3 /app/share/maxi-tv-player/main.py "$@"\n' > /app/bin/maxi-tv-player
+      - chmod +x /app/bin/maxi-tv-player
+    sources:
+      - type: dir
+        path: ..

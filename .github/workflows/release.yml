@@ -1,0 +1,113 @@
+name: Build Multi-Distro Releases (Ubuntu, RedHat/Fedora)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ubuntu-deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system deps
+        run: sudo apt-get update && sudo apt-get install -y python3-pip libmpv-dev libmpv2 ffmpeg dpkg-dev
+      - name: Build binary & .deb
+        run: |
+          pip install pyqt6 python-mpv pyinstaller
+          LIBMPV=$(find /usr/lib -name "libmpv.so*" | head -n 1)
+          test -n "$LIBMPV" || { echo "ERROR: libmpv.so not found"; exit 1; }
+          python3 -c "import PyQt6, mpv, tuner_scanner; print('Imports OK')"
+          DATA_ARGS=""
+          for f in *.m3u *.m3u8 *.svg; do [ -f "$f" ] && DATA_ARGS="$DATA_ARGS --add-data $f:."; done
+          for d in themes ui core; do [ -d "$d" ] && DATA_ARGS="$DATA_ARGS --add-data $d:$d"; done
+          pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-TV-Player" $DATA_ARGS --add-binary "$LIBMPV:." main.py
+          chmod +x build_packages.sh && ./build_packages.sh
+      - name: Verify .deb
+        run: |
+          dpkg-deb --info release_pkgs/maxi-tv-player_1.0.0_amd64.deb
+          sudo apt-get install -y ./release_pkgs/maxi-tv-player_1.0.0_amd64.deb
+          which maxi-tv-player
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ubuntu-Debian-Release
+          path: release_pkgs/*
+
+  build-fedora-redhat-rpm:
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Fedora/RedHat deps
+        run: |
+          dnf install -y "https://rpmfusion.org(rpm -E %fedora).noarch.rpm" "https://rpmfusion.org(rpm -E %fedora).noarch.rpm"
+          dnf install -y python3 python3-pip python3-pyqt6 mpv-libs ffmpeg rpm-build tar findutils
+      - name: Build binary & .rpm
+        run: |
+          pip install python-mpv pyinstaller
+          LIBMPV=$(find /usr/lib64 -name "libmpv.so*" | head -n 1)
+          test -n "$LIBMPV" || { echo "ERROR: libmpv.so not found"; exit 1; }
+          python3 -c "import PyQt6, mpv, tuner_scanner; print('Imports OK')"
+          DATA_ARGS=""
+          for f in *.m3u *.m3u8 *.svg; do [ -f "$f" ] && DATA_ARGS="$DATA_ARGS --add-data $f:."; done
+          for d in themes ui core; do [ -d "$d" ] && DATA_ARGS="$DATA_ARGS --add-data $d:$d"; done
+          pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-TV-Player" $DATA_ARGS --add-binary "$LIBMPV:." main.py
+          mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS} release_pkgs
+          cp dist/MAXI-TV-Player ~/rpmbuild/SOURCES/
+          cp flatpak/io.github.BlackTroll_0889.MAXITVPlayer.svg ~/rpmbuild/SOURCES/maxi-tv-player.svg
+          cat << 'DESK' > ~/rpmbuild/SOURCES/maxi-tv-player.desktop
+          [Desktop Entry]
+          Type=Application
+          Name=MAXI-TV Player
+          Comment=MAXI-TV Player — Black Troll AI Edition
+          Exec=/usr/bin/maxi-tv-player
+          Icon=maxi-tv-player
+          Terminal=false
+          Categories=AudioVideo;Video;TV;Player;
+          DESK
+          cat << 'SPEC' > ~/rpmbuild/SPECS/maxi-tv-player.spec
+          Name: maxi-tv-player
+          Version: 1.0.0
+          Release: 1%{?dist}
+          Summary: MAXI-TV Player — Black Troll AI Edition
+          License: GPLv3
+          Requires: mpv-libs, ffmpeg, mesa-libGL, mesa-libEGL, libxkbcommon
+          %description
+          Native Linux IPTV & Online TV Player powered by libmpv & PyQt6.
+          %install
+          mkdir -p %{buildroot}/usr/bin %{buildroot}/usr/share/applications %{buildroot}/usr/share/icons/hicolor/scalable/apps
+          install -m 755 %{_sourcedir}/MAXI-TV-Player %{buildroot}/usr/bin/maxi-tv-player
+          install -m 644 %{_sourcedir}/maxi-tv-player.desktop %{buildroot}/usr/share/applications/maxi-tv-player.desktop
+          install -m 644 %{_sourcedir}/maxi-tv-player.svg %{buildroot}/usr/share/icons/hicolor/scalable/apps/maxi-tv-player.svg
+          %files
+          /usr/bin/maxi-tv-player
+          /usr/share/applications/maxi-tv-player.desktop
+          /usr/share/icons/hicolor/scalable/apps/maxi-tv-player.svg
+          SPEC
+          rpmbuild -bb ~/rpmbuild/SPECS/maxi-tv-player.spec
+          cp ~/rpmbuild/RPMS/x86_64/*.rpm release_pkgs/
+          dnf install -y release_pkgs/*.rpm
+          which maxi-tv-player
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RedHat-Fedora-RPM
+          path: release_pkgs/*.rpm
+
+  publish-github-release:
+    needs: [build-ubuntu-deb, build-fedora-redhat-rpm]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all_releases
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: MAXI-TV Player Linux ${{ github.ref_name }} (DEB, RPM, Portable)
+          generate_release_notes: true
+          files: all_releases/*

@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+mkdir -p release_pkgs
+BIN="dist/MAXI-TV-Player"
+[ -f "$BIN" ] || { echo "❌ Спочатку зберіть dist/MAXI-TV-Player через PyInstaller!"; exit 1; }
+
+DEB_DIR="build/deb_pkg"
+rm -rf "$DEB_DIR"
+mkdir -p "$DEB_DIR/DEBIAN" "$DEB_DIR/usr/bin" "$DEB_DIR/usr/share/applications" "$DEB_DIR/usr/share/icons/hicolor/scalable/apps"
+cp "$BIN" "$DEB_DIR/usr/bin/maxi-tv-player"
+chmod 755 "$DEB_DIR/usr/bin/maxi-tv-player"
+
+cat << 'CTRL' > "$DEB_DIR/DEBIAN/control"
+Package: maxi-tv-player
+Version: 1.0.0
+Section: video
+Priority: optional
+Architecture: amd64
+Depends: libc6, libmpv2 | libmpv1, ffmpeg, libgl1, libegl1, libxkbcommon0, libdbus-1-3
+Maintainer: Black Troll AI <bastionsecc@proton.me>
+Description: MAXI-TV Player — Black Troll AI Edition (Native Linux IPTV & TV Player)
+ Native Linux IPTV and Online TV Player powered by libmpv and PyQt6.
+CTRL
+
+cp flatpak/io.github.BlackTroll_0889.MAXITVPlayer.svg "$DEB_DIR/usr/share/icons/hicolor/scalable/apps/maxi-tv-player.svg"
+
+cat << 'DESK' > "$DEB_DIR/usr/share/applications/maxi-tv-player.desktop"
+[Desktop Entry]
+Type=Application
+Name=MAXI-TV Player
+Comment=MAXI-TV Player — Black Troll AI Edition
+Exec=/usr/bin/maxi-tv-player
+Icon=maxi-tv-player
+Terminal=false
+Categories=AudioVideo;Video;TV;Player;
+DESK
+
+if command -v dpkg-deb >/dev/null 2>&1; then
+    dpkg-deb --root-owner-group --build "$DEB_DIR" "release_pkgs/maxi-tv-player_1.0.0_amd64.deb"
+    echo "✅ Створено: release_pkgs/maxi-tv-player_1.0.0_amd64.deb"
+fi
+
+TAR_DIR="build/MAXI-TV-Player-Linux-x86_64"
+rm -rf "$TAR_DIR"
+mkdir -p "$TAR_DIR"
+cp "$BIN" "$TAR_DIR/MAXI-TV-Player"
+cp -r main.py tuner_scanner.py *.m3u* *.svg themes ui core "$TAR_DIR/" 2>/dev/null || true
+[ -f install.sh ] && cp install.sh "$TAR_DIR/"
+[ -f README.md ] && cp README.md "$TAR_DIR/"
+tar -czf "release_pkgs/MAXI-TV-Player-v1.0-Linux-x86_64.tar.gz" -C build "MAXI-TV-Player-Linux-x86_64"
+echo "✅ Створено: release_pkgs/MAXI-TV-Player-v1.0-Linux-x86_64.tar.gz"
