@@ -15,6 +15,9 @@ except Exception:
     pass
 os.environ["LC_NUMERIC"] = "C"
 
+if getattr(sys, 'frozen', False) and hasattr(sys, '_MEIPASS'):
+    os.environ["PATH"] = sys._MEIPASS + os.pathsep + os.environ.get("PATH", "")
+
 import mpv
 
 BAD = ('gorlovka', 'горловка', 'оплот', 'юнион', 'луганск 24', 'первый республиканский', 'таврия', 'за! тв', 'за!тв', 'крым 24', 'миллет', 'новороссия', 'tvg-country="ru"', '.ru/', '.ru:', 'russia', 'россия', 'первый канал', 'нтв', 'ртр', 'звезда', 'рен тв', 'тнт', 'стс', 'матч тв', 'rt.com', 'sputnik', 'соловьев')
