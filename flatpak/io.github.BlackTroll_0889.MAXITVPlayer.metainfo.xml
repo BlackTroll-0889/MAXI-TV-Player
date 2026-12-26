@@ -4,12 +4,17 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <name>MAXI-TV Player</name>
-  <summary>MAXI-TV Player — Lightweight IPTV Player for Linux</summary>
+  <summary>Lightweight IPTV Player for Linux</summary>
   <description>
-    <p>MAXI-TV Player — Lightweight IPTV Player for Linux — Black Troll AI Edition.</p>
+    <p>MAXI-TV Player is a lightweight native IPTV player for Linux with hardware acceleration and M3U/M3U8 playlist support.</p>
   </description>
+  <developer id="io.github.blacktroll-0889">
+    <name>Black Troll AI</name>
+  </developer>
+  <url type="homepage">https://github.com/BlackTroll-0889/MAXI-TV-Player</url>
+  <content_rating type="oars-1.1"/>
   <launchable type="desktop-id">io.github.BlackTroll_0889.MAXITVPlayer.desktop</launchable>
   <releases>
-    <release version="1.0.2" date="2026-12-26"/>
+    <release version="1.0.5" date="2026-12-26"/>
   </releases>
 </component>
