@@ -21,8 +21,9 @@ jobs:
         shell: pwsh
         run: |
           pip install pyqt6 python-mpv pyinstaller requests
-          $url = "https://github.com"
-          Invoke-WebRequest -Uri $url -OutFile mpv-dev.7z
+          $api = Invoke-RestMethod -Uri "https://github.com"
+          $asset = $api.assets | Where-Object { $_.name -match "^mpv-dev-x86_64-.*\.7z$" -and $_.name -notmatch "v3" } | Select-Object -First 1
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile mpv-dev.7z
           7z x mpv-dev.7z -ompv_extracted -y
           $dll = Get-ChildItem -Path mpv_extracted -Recurse -Filter "libmpv-2.dll" | Select-Object -First 1
           Copy-Item $dll.FullName -Destination "libmpv-2.dll"
