@@ -4,10 +4,10 @@
 
 **Легкий, швидкий та безкомпромісний IPTV-плеєр для Linux**
 
-![Linux](https://shields.io)
-![Python](https://shields.io)
-![Engine](https://shields.io)
-![License](https://shields.io)
+![Linux](https://shields.io/badge/Platform-Linux-blue)
+![Python](https://shields.io/badge/Python-3.10%2B-yellow)
+![Engine](https://shields.io/badge/Engine-libmpv-orange)
+![License](https://shields.io/badge/License-GPLv3-green)
 
 </div>
 
