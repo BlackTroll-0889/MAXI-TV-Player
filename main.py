@@ -1,3 +1,9 @@
+import os, sys
+
+base = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
+os.environ["PATH"] = base + os.pathsep + os.environ.get("PATH", "")
+if hasattr(os, "add_dll_directory") and os.path.isdir(base):
+    os.add_dll_directory(base)
 import sys, os, time, json, locale, threading, urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import tuner_scanner
