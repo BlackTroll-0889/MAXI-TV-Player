@@ -14,34 +14,79 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
       - name: Install Python deps & download libmpv
         shell: pwsh
         run: |
-          pip install pyqt6 python-mpv pyinstaller
+          python -m pip install --upgrade pip
+          pip install pyqt6 python-mpv pyinstaller pillow
           $h = "api." + "github." + "com"
           $p = "repos/shinchiro/mpv-winbuild-cmake/releases/latest"
           $api = Invoke-RestMethod -Uri "https://$h/$p" -Headers @{ "User-Agent" = "GitHub-Actions" }
           $asset = $api.assets | Where-Object { $_.name -match "^mpv-dev-x86_64-.*\.7z$" -and $_.name -notmatch "v3" } | Select-Object -First 1
+          if (-not $asset) { $asset = $api.assets | Where-Object { $_.name -match "^mpv-dev-x86_64-.*\.7z$" } | Select-Object -First 1 }
           Invoke-WebRequest -Uri $asset.browser_download_url -OutFile mpv-dev.7z
           7z x mpv-dev.7z -ompv_extracted -y
           $dll = Get-ChildItem -Path mpv_extracted -Recurse -Filter "libmpv-2.dll" | Select-Object -First 1
           if (-not $dll) { throw "libmpv-2.dll not found" }
           Copy-Item $dll.FullName -Destination "libmpv-2.dll"
-      - name: Build Windows EXE
+
+      - name: Generate Windows Icon (app.ico)
+        shell: pwsh
+        run: |
+          python -c "from PIL import Image, ImageDraw; img = Image.new('RGBA', (256, 256), (18, 22, 30, 255)); d = ImageDraw.Draw(img); d.rounded_rectangle([12, 12, 244, 244], radius=48, fill=(0, 168, 255, 255)); d.rounded_rectangle([42, 62, 214, 178], radius=16, fill=(18, 22, 30, 255)); d.polygon([(106, 92), (106, 148), (158, 120)], fill=(0, 168, 255, 255)); d.rectangle([86, 192, 170, 206], fill=(18, 22, 30, 255)); img.save('app.ico', format='ICO', sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])"
+
+      - name: Build Windows Application
         shell: pwsh
         run: |
           python -c "import PyQt6, mpv, tuner_scanner; print('Windows Imports OK')"
-          pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-TV-Player-Windows-x64" --add-data "maxi-tv.svg;." --add-binary "libmpv-2.dll;." main.py
-      - name: Upload Windows Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: MAXI-TV-Player-Windows-x64
-          path: dist/MAXI-TV-Player-Windows-x64.exe
-      - name: Attach to GitHub Release (on tag)
-        if: startsWith(github.ref, 'refs/tags/v')
+          pyinstaller --noconfirm --onedir --windowed --exclude-module numpy --icon "app.ico" --name "MAXI-TV-Player" --add-data "maxi-tv.svg;." --add-binary "libmpv-2.dll;." main.py
+          if (-not (Test-Path "dist\MAXI-TV-Player\MAXI-TV-Player.exe")) {
+            throw "Build failed: MAXI-TV-Player.exe not created"
+          }
+          7z a -tzip dist\MAXI-TV-Player-Portable-x64.zip .\dist\MAXI-TV-Player\*
+
+      - name: Build Windows Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iss = @(
+            '[Setup]',
+            'AppName=MAXI TV Player',
+            'AppVersion=1.0.0',
+            'AppPublisher=Black Troll AI',
+            'DefaultDirName={autopf}\MAXI TV Player',
+            'DefaultGroupName=MAXI TV Player',
+            'OutputDir=dist',
+            'OutputBaseFilename=MAXI-TV-Player-Setup-x64',
+            'SetupIconFile=app.ico',
+            'UninstallDisplayIcon={app}\MAXI-TV-Player.exe',
+            'Compression=lzma2',
+            'SolidCompression=yes',
+            'ArchitecturesAllowed=x64os',
+            'ArchitecturesInstallIn64BitMode=x64os',
+            '',
+            '[Files]',
+            'Source: "dist\MAXI-TV-Player\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs',
+            '',
+            '[Icons]',
+            'Name: "{group}\MAXI TV Player"; Filename: "{app}\MAXI-TV-Player.exe"',
+            'Name: "{autodesktop}\MAXI TV Player"; Filename: "{app}\MAXI-TV-Player.exe"',
+            '',
+            '[Run]',
+            'Filename: "{app}\MAXI-TV-Player.exe"; Description: "Launch MAXI TV Player"; Flags: nowait postinstall skipifsilent'
+          ) -join "`r`n"
+          [System.IO.File]::WriteAllText("$PWD\installer.iss", $iss, [System.Text.Encoding]::ASCII)
+          iscc installer.iss
+
+      - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/MAXI-TV-Player-Windows-x64.exe
+          tag_name: v1.0-win64-${{ github.run_number }}
+          name: MAXI TV Player Windows x64 Build #${{ github.run_number }}
+          files: |
+            dist/MAXI-TV-Player-Setup-x64.exe
+            dist/MAXI-TV-Player-Portable-x64.zip
